@@ -9,7 +9,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=github&logoColor=white)
 
-[🎮 Играть онлайн](https://ВАШ-НИК.github.io/pupyrki-saper/) · [📥 Скачать](https://github.com/ВАШ-НИК/pupyrki-saper/archive/refs/heads/main.zip)
+[🎮 Играть онлайн](https://shixik764.github.io/pupyrki-saper/) · [📥 Скачать](https://github.com/ВАШ-НИК/pupyrki-saper/archive/refs/heads/main.zip)
 
 </div>
 
