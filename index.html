@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>🫧 Пупырко-Сапёр ULTIMATE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { touch-action: manipulation; }
+body {
+  font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+  color: white;
+  overflow-x: hidden;
+  transition: background 1s, filter 0.5s;
+}
+body.newyear { background: linear-gradient(135deg, #0a1929 0%, #1a2332 50%, #2d1b3d 100%); }
+body.darkness { background: #000 !important; }
+body.darkness .game-wrap { filter: brightness(0.15); }
+.flashlight {
+  position: fixed;
+  pointer-events: none;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,200,0.5) 0%, rgba(255,255,150,0.2) 30%, transparent 70%);
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  mix-blend-mode: screen;
+  display: none;
+}
+body.darkness .flashlight { display: block; }
+h1 {
+  font-size: clamp(1.5em, 5vw, 2.5em);
+  text-shadow: 3px 3px 0 #ff6b9d, 6px 6px 15px rgba(0,0,0,0.3);
+  margin-bottom: 5px;
+  animation: wobble 3s ease-in-out infinite;
+  text-align: center;
+}
+@keyframes wobble { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.subtitle { opacity: 0.9; margin-bottom: 10px; font-size: clamp(0.8em, 3vw, 1em); text-align: center; }
+.stats {
+  display: flex; gap: 10px; background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px); padding: 8px 15px; border-radius: 20px;
+  border: 2px solid rgba(255,255,255,0.3); flex-wrap: wrap; justify-content: center;
+  margin-bottom: 10px; max-width: 800px; width: 100%;
+}
+.stat { display: flex; flex-direction: column; align-items: center; min-width: 55px; }
+.stat-label { font-size: 0.7em; opacity: 0.8; }
+.stat-value { font-size: 1.1em; font-weight: bold; }
+.pet-container {
+  position: relative; width: 100%; max-width: 800px; height: 160px;
+  margin-bottom: 10px; background: rgba(255,255,255,0.1);
+  border-radius: 20px; overflow: hidden; border: 2px solid rgba(255,255,255,0.3);
+}
+#petCanvas { width: 100%; height: 100%; cursor: crosshair; display: block; }
+.pet-actions {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; flex-wrap: wrap; justify-content: center;
+}
+.pet-btn {
+  padding: 4px 8px; font-size: 0.75em; background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.4); border-radius: 10px;
+  color: white; cursor: pointer; backdrop-filter: blur(5px);
+  font-family: inherit;
+}
+.pet-btn:hover { background: rgba(255,255,255,0.3); }
+.weapon-selector {
+  display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center;
+}
+.weapon-btn {
+  padding: 5px 10px; font-size: 0.85em; background: rgba(255,255,255,0.2);
+  border: 2px solid rgba(255,255,255,0.4); border-radius: 10px;
+  color: white; cursor: pointer; font-family: inherit;
+}
+.weapon-btn.active { background: rgba(255,100,100,0.5); border-color: red; }
+.board {
+  display: grid; gap: 3px; background: rgba(0,0,0,0.25);
+  padding: 8px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+  max-width: 95vw; overflow-x: auto;
+}
+.cell {
+  width: clamp(28px, 5vw, 40px); height: clamp(28px, 5vw, 40px);
+  background: linear-gradient(145deg, #ffd6e8, #ffb3d1); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: clamp(0.8em, 2vw, 1.2em);
+  cursor: pointer; transition: transform 0.15s;
+  box-shadow: inset -2px -2px 5px rgba(0,0,0,0.15), inset 2px 2px 5px rgba(255,255,255,0.5);
+}
+.cell:hover:not(.revealed) { transform: scale(1.08); }
+.cell.revealed { background: rgba(255,255,255,0.3); cursor: default; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1); }
+.cell.flagged::after { content: '🚩'; font-size: 1.2em; animation: flagWave 1s ease-in-out infinite; }
+@keyframes flagWave { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+.cell.pop { animation: pop 0.6s ease-out forwards; }
+@keyframes pop { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+.cell.boss {
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,100,150,0.6) 40%, rgba(150,0,50,0.7));
+  box-shadow: 0 0 20px rgba(255,100,150,0.8); animation: bossPulse 1s ease-in-out infinite;
+}
+@keyframes bossPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.n1 { color: #2196F3; } .n2 { color: #4CAF50; } .n3 { color: #F44336; }
+.n4 { color: #9C27B0; } .n5 { color: #FF9800; } .n6 { color: #00BCD4; }
+.n7 { color: #000; } .n8 { color: #607D8B; }
+.controls { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 800px; }
+button {
+  padding: 8px 14px; font-size: clamp(0.8em, 2vw, 0.95em); font-family: inherit;
+  background: linear-gradient(145deg, #ff6b9d, #c44569); color: white;
+  border: none; border-radius: 12px; cursor: pointer; font-weight: bold;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: transform 0.15s;
+}
+button:hover { transform: translateY(-2px); }
+button:active { transform: translateY(1px); }
+.message {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.92); padding: 25px 35px; border-radius: 25px;
+  text-align: center; z-index: 10000; display: none;
+  border: 3px solid gold; box-shadow: 0 0 50px rgba(255,215,0,0.5);
+  max-width: 90vw; max-height: 90vh; overflow-y: auto;
+}
+.message.show { display: block; animation: msgPop 0.5s ease-out; }
+@keyframes msgPop { 0% { transform: translate(-50%, -50%) scale(0); } 70% { transform: translate(-50%, -50%) scale(1.1); } 100% { transform: translate(-50%, -50%) scale(1); } }
+.message h2 { font-size: 1.6em; margin-bottom: 10px; }
+.message p { margin: 6px 0; }
+.particle { position: fixed; pointer-events: none; border-radius: 50%; z-index: 50; }
+.shake { animation: shake 0.5s; }
+@keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-10px, 5px); } 75% { transform: translate(10px, -5px); } }
+.hint { margin-top: 8px; opacity: 0.8; font-size: 0.8em; text-align: center; max-width: 500px; }
+.garland { position: fixed; top: 0; left: 0; width: 100%; height: 30px; pointer-events: none; z-index: 100; display: none; }
+body.newyear .garland { display: block; }
+.garland-light { position: absolute; width: 12px; height: 12px; border-radius: 50%; animation: garlandBlink 1s ease-in-out infinite; }
+@keyframes garlandBlink { 0%,100% { opacity: 1; box-shadow: 0 0 15px currentColor; } 50% { opacity: 0.3; } }
+.minigame-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.9); z-index: 9000; display: none;
+  align-items: center; justify-content: center; padding: 10px;
+}
+.minigame-overlay.show { display: flex; }
+.minigame-content {
+  background: rgba(50,50,80,0.98); padding: 20px; border-radius: 20px;
+  border: 3px solid gold; max-width: 90vw; max-height: 90vh; overflow-y: auto;
+  text-align: center;
+}
+.tetris-board {
+  display: grid; grid-template-columns: repeat(10, 22px); grid-template-rows: repeat(20, 22px);
+  gap: 1px; background: rgba(0,0,0,0.5); padding: 5px; border-radius: 10px; margin: 10px auto;
+}
+.tetris-cell { background: rgba(255,255,255,0.1); border-radius: 2px; }
+.tetris-cell.filled { background: linear-gradient(145deg, #ff6b9d, #c44569); }
+.tetris-cell.active { background: linear-gradient(145deg, #ffd700, #ff8c00); box-shadow: 0 0 5px gold; }
+.ingredient {
+  padding: 10px 15px; background: rgba(255,255,255,0.2); border-radius: 15px;
+  cursor: pointer; font-size: 1.3em; transition: transform 0.2s; display: inline-block; margin: 3px;
+}
+.ingredient:hover { transform: scale(1.15); background: rgba(255,255,255,0.35); }
+.ingredient.selected { background: rgba(255,215,0,0.5); border: 2px solid gold; }
+.captcha-input {
+  padding: 10px; font-size: 1.3em; border-radius: 10px;
+  border: 2px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.1);
+  color: white; text-align: center; width: 150px; font-family: inherit;
+}
+.event-banner {
+  position: fixed; top: 40px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,215,0,0.95); color: #333; padding: 12px 25px;
+  border-radius: 20px; font-weight: bold; font-size: 1.1em; z-index: 8000;
+  display: none; animation: slideDown 0.5s ease-out;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.5); max-width: 90vw; text-align: center;
+}
+.event-banner.show { display: block; }
+@keyframes slideDown { from { transform: translate(-50%, -100px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+.blizzard { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7000; display: none; }
+.blizzard.active { display: block; }
+.snowflake { position: absolute; color: white; font-size: 1.5em; animation: snowFall linear infinite; opacity: 0.8; }
+@keyframes snowFall { to { transform: translateY(100vh) translateX(100px); } }
+.combo-popup {
+  position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 3em; font-weight: bold; pointer-events: none; opacity: 0;
+  text-shadow: 0 0 20px gold, 0 0 40px orange; z-index: 100;
+}
+.combo-popup.show { animation: comboPop 1s ease-out forwards; }
+@keyframes comboPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
+</style>
+</head>
+<body>
+<div class="garland" id="garland"></div>
+<div class="blizzard" id="blizzard"></div>
+<div class="flashlight" id="flashlight"></div>
+
+<h1>🫧 Пупырко-Сапёр ULTIMATE 🫧</h1>
+<div class="subtitle">Лопай пупырки · корми питомца · плати за ЖКХ!</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">⏱️ Время</div><div class="stat-value" id="timer">0</div></div>
+  <div class="stat"><div class="stat-label">🫧 Пупырок</div><div class="stat-value" id="bubbles">0</div></div>
+  <div class="stat"><div class="stat-label">🚩 Флагов</div><div class="stat-value" id="flags">0</div></div>
+  <div class="stat"><div class="stat-label">⭐ Очки</div><div class="stat-value" id="score">0</div></div>
+  <div class="stat"><div class="stat-label">💰 Монеты</div><div class="stat-value" id="coins">100</div></div>
+  <div class="stat"><div class="stat-label">💡 Свет</div><div class="stat-value" id="electricity">100</div></div>
+  <div class="stat"><div class="stat-label">💧 Вода</div><div class="stat-value" id="water">100</div></div>
+</div>
+
+<div class="pet-container">
+  <canvas id="petCanvas"></canvas>
+  <div class="pet-actions">
+    <button class="pet-btn" onclick="petActions.feed()">🍔 Кормить (10💰)</button>
+    <button class="pet-btn" onclick="petActions.pet()">🤚 Гладить</button>
+    <button class="pet-btn" onclick="openShop()">🛍️ Магазин</button>
+    <button class="pet-btn" onclick="openCooking()">🍳 Готовка</button>
+    <button class="pet-btn" onclick="payUtilities()">💳 ЖКХ (50💰)</button>
+  </div>
+</div>
+
+<div class="weapon-selector">
+  <button class="weapon-btn active" data-weapon="pistol" onclick="selectWeapon(this,'pistol')">🔫 Пистолет</button>
+  <button class="weapon-btn" data-weapon="rifle" onclick="selectWeapon(this,'rifle')">🎯 Автомат</button>
+  <button class="weapon-btn" data-weapon="minigun" onclick="selectWeapon(this,'minigun')">⚡ Миниган</button>
+  <button class="weapon-btn" data-weapon="bazooka" onclick="selectWeapon(this,'bazooka')">🚀 Базука</button>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="controls">
+  <button onclick="newGame(9,9,10)">🟢 Лёгкий</button>
+  <button onclick="newGame(12,12,25)">🟡 Средний</button>
+  <button onclick="newGame(16,12,40)">🔴 Сложный</button>
+  <button onclick="toggleTheme()">🎄 Тема</button>
+  <button onclick="toggleMusic()">🎵 Музыка</button>
+</div>
+
+<div class="hint">💡 ЛКМ/тап — открыть · ПКМ/долгий тап — флаг 🚩<br>🎮 Пасхалка: ↑↑↓↓←→←→BA</div>
+
+<div class="message" id="message">
+  <h2 id="msgTitle"></h2>
+  <p id="msgText"></p>
+  <p id="msgScore"></p>
+  <button onclick="closeMessage()" style="margin-top:15px">OK 👍</button>
+</div>
+
+<div class="event-banner" id="eventBanner"></div>
+<div class="combo-popup" id="comboPopup"></div>
+
+<div class="minigame-overlay" id="minigameOverlay">
+  <div class="minigame-content" id="minigameContent"></div>
+</div>
+
+<script>
+// ============ ГЛОБАЛЬНОЕ СОСТОЯНИЕ ============
+let audioCtx = null;
+let musicPlaying = false;
+let musicTimeout = null;
+let rows = 9, cols = 9, bubbleCount = 10;
+let grid = [];
+let revealed = 0, flagged = 0, gameOver = false, firstClick = true;
+let score = 0, combo = 1, lastClickTime = 0;
+let timerInterval = null, time = 0;
+let coins = 100, electricity = 100, water = 100;
+let currentWeapon = 'pistol';
+let isDarkness = false;
+let theme = 'default';
+let tetrisActive = false;
+let captchaActive = false;
+let revivalMode = false;
+
+// ============ АУДИО ============
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playPop(pitch = 1, vol = 0.3) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(800 * pitch, t);
+  osc.frequency.exponentialRampToValueAtTime(200 * pitch, t + 0.15);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.15);
+}
+function playReveal() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(400, t);
+  osc.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+  gain.gain.setValueAtTime(0.1, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.08);
+}
+function playFlag() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [523, 659].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0.08, t + i*0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + i*0.08 + 0.1);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t + i*0.08); osc.stop(t + i*0.08 + 0.1);
+  });
+}
+function playWin() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0.2, t + i*0.15);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + i*0.15 + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t + i*0.15); osc.stop(t + i*0.15 + 0.3);
+  });
+}
+function playLose() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [400, 300, 200, 100].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0.15, t + i*0.2);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + i*0.2 + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t + i*0.2); osc.stop(t + i*0.2 + 0.3);
+  });
+}
+function playShoot(weapon) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const freqs = { pistol: 150, rifle: 200, minigun: 300, bazooka: 60 };
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(freqs[weapon] || 150, t);
+  osc.frequency.exponentialRampToValueAtTime(30, t + 0.2);
+  gain.gain.setValueAtTime(0.2, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.2);
+}
+function playBubbleMusic() {
+  if (!audioCtx || musicPlaying) return;
+  musicPlaying = true;
+  const playNote = () => {
+    if (!musicPlaying) return;
+    const t = audioCtx.currentTime;
+    const notes = [261, 293, 329, 349, 392, 440, 493, 523];
+    const note = notes[Math.floor(Math.random() * notes.length)];
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    osc.type = 'sine';
+    osc.frequency.value = note;
+    filter.type = 'lowpass';
+    filter.frequency.value = 800;
+    filter.Q.value = 5;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.05, t + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(filter).connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.5);
+    musicTimeout = setTimeout(playNote, 300 + Math.random() * 400);
+  };
+  playNote();
+}
+function stopMusic() {
+  musicPlaying = false;
+  if (musicTimeout) clearTimeout(musicTimeout);
+}
+function toggleMusic() {
+  initAudio();
+  if (musicPlaying) {
+    stopMusic();
+    showEvent('🎵 Музыка остановлена');
+  } else {
+    playBubbleMusic();
+    showEvent('🎵 Пузырьчатая музыка играет!');
+  }
+}
+
+// ============ ПИТОМЕЦ ============
+const pet = {
+  canvas: null, ctx: null,
+  x: 0, y: 0, vx: 0, vy: 0,
+  health: 100, hunger: 100, happiness: 100,
+  alive: true, ragdoll: false,
+  hat: null, clothes: null,
+  blood: [],
+  frame: 0,
+  init() {
+    this.canvas = document.getElementById('petCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.setupEvents();
+    this.animate();
+    this.startDecay();
+  },
+  resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.canvas.offsetWidth;
+    const h = this.canvas.offsetHeight;
+    this.canvas.width = w * dpr;
+    this.canvas.height = h * dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.displayW = w;
+    this.displayH = h;
+    if (this.x === 0) {
+      this.x = w / 2;
+      this.y = h / 2;
+    }
+  },
+  setupEvents() {
+    const shoot = (x, y) => {
+      if (this.alive) this.shoot(x, y);
+    };
+    this.canvas.addEventListener('click', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      shoot(e.clientX - rect.left, e.clientY - rect.top);
+    });
+    this.canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const rect = this.canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      shoot(touch.clientX - rect.left, touch.clientY - rect.top);
+    }, { passive: false });
+  },
+  shoot(x, y) {
+    const damage = { pistol: 15, rifle: 25, minigun: 8, bazooka: 60 }[currentWeapon] || 10;
+    this.health -= damage;
+    const force = currentWeapon === 'bazooka' ? 25 : currentWeapon === 'minigun' ? 5 : 12;
+    this.vx += (Math.random() - 0.5) * force;
+    this.vy -= Math.random() * force;
+    // Кровь
+    const count = currentWeapon === 'minigun' ? 8 : currentWeapon === 'bazooka' ? 40 : 15;
+    for (let i = 0; i < count; i++) {
+      this.blood.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 20,
+        vy: (Math.random() - 0.5) * 20 - 5,
+        life: 1, size: 2 + Math.random() * 4
+      });
+    }
+    playShoot(currentWeapon);
+    if (this.health <= 0) this.die();
+  },
+  die() {
+    this.alive = false;
+    this.ragdoll = true;
+    this.vx = (Math.random() - 0.5) * 30;
+    this.vy = -20;
+    showEvent('💀 Питомец умер! Пройди 5 уровней чтобы воскресить!');
+    setTimeout(() => startRevivalQuest(), 2500);
+  },
+  feed() {
+    if (!this.alive) { showEvent('💀 Питомец мёртв!'); return; }
+    if (coins < 10) { showEvent('💸 Нужно 10💰!'); return; }
+    coins -= 10;
+    this.hunger = Math.min(100, this.hunger + 30);
+    this.health = Math.min(100, this.health + 10);
+    updateStats();
+    showEvent('🍔 Ням-ням! Питомец доволен!');
+    playPop(1.5);
+  },
+  pet() {
+    if (!this.alive) { showEvent('💀 Питомец мёртв!'); return; }
+    this.happiness = Math.min(100, this.happiness + 20);
+    showEvent('🤚 Мур-мур! Счастлив!');
+    playPop(2);
+  },
+  startDecay() {
+    setInterval(() => {
+      if (!this.alive) return;
+      this.hunger = Math.max(0, this.hunger - 1);
+      this.happiness = Math.max(0, this.happiness - 0.5);
+      if (this.hunger <= 0) {
+        this.health = Math.max(0, this.health - 2);
+        if (this.health <= 0) this.die();
+      }
+      if (this.hunger < 30 && Math.random() < 0.3) showEvent('🍽️ Питомец голоден!');
+    }, 10000);
+  },
+  animate() {
+    this.frame++;
+    const ctx = this.ctx;
+    const w = this.displayW, h = this.displayH;
+    ctx.clearRect(0, 0, w, h);
+
+    // Фон с травкой
+    ctx.fillStyle = 'rgba(100, 200, 100, 0.15)';
+    ctx.fillRect(0, h - 20, w, 20);
+
+    // Физика
+    if (this.ragdoll || !this.alive) {
+      this.vx *= 0.97;
+      this.vy *= 0.97;
+      this.vy += 0.6;
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.y > h - 35) { this.y = h - 35; this.vy *= -0.5; if (Math.abs(this.vy) < 1) this.vy = 0; }
+      if (this.x < 35) { this.x = 35; this.vx *= -0.6; }
+      if (this.x > w - 35) { this.x = w - 35; this.vx *= -0.6; }
+    } else {
+      // Лёгкое покачивание
+      const targetX = w / 2 + Math.sin(this.frame * 0.03) * 20;
+      const targetY = h / 2 + Math.cos(this.frame * 0.04) * 5;
+      this.x += (targetX - this.x) * 0.05;
+      this.y += (targetY - this.y) * 0.05;
+    }
+
+    // Кровь
+    this.blood = this.blood.filter(b => {
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vy += 0.5;
+      b.vx *= 0.98;
+      b.life -= 0.02;
+      ctx.fillStyle = `rgba(200, 0, 0, ${b.life})`;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+      ctx.fill();
+      return b.life > 0;
+    });
+
+    // Питомец
+    if (this.alive) {
+      const bounce = Math.sin(this.frame * 0.1) * 2;
+      // Тело
+      const bodyColor = this.health > 50 ? '#FFB6C1' : this.health > 25 ? '#FF69B4' : '#8B0000';
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y + bounce, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Одежда
+      if (this.clothes) {
+        ctx.fillStyle = this.clothes.color;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 25 + bounce, 28, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Глаза
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(this.x - 10, this.y - 5 + bounce, 7, 0, Math.PI * 2);
+      ctx.arc(this.x + 10, this.y - 5 + bounce, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'black';
+      const eyeOffset = Math.sin(this.frame * 0.05) * 2;
+      ctx.beginPath();
+      ctx.arc(this.x - 10 + eyeOffset, this.y - 5 + bounce, 3, 0, Math.PI * 2);
+      ctx.arc(this.x + 10 + eyeOffset, this.y - 5 + bounce, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Рот
+      ctx.strokeStyle = 'black';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (this.happiness > 50) {
+        ctx.arc(this.x, this.y + 8 + bounce, 8, 0, Math.PI);
+      } else if (this.happiness > 20) {
+        ctx.moveTo(this.x - 6, this.y + 10 + bounce);
+        ctx.lineTo(this.x + 6, this.y + 10 + bounce);
+      } else {
+        ctx.arc(this.x, this.y + 15 + bounce, 8, Math.PI, 0);
+      }
+      ctx.stroke();
+
+      // Щёчки
+      if (this.happiness > 60) {
+        ctx.fillStyle = 'rgba(255, 100, 150, 0.5)';
+        ctx.beginPath();
+        ctx.arc(this.x - 18, this.y + 5 + bounce, 4, 0, Math.PI * 2);
+        ctx.arc(this.x + 18, this.y + 5 + bounce, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Шапка
+      if (this.hat) {
+        ctx.fillStyle = this.hat.color;
+        if (this.hat.type === 'crown') {
+          ctx.beginPath();
+          ctx.moveTo(this.x - 20, this.y - 25 + bounce);
+          ctx.lineTo(this.x - 15, this.y - 40 + bounce);
+          ctx.lineTo(this.x - 10, this.y - 30 + bounce);
+          ctx.lineTo(this.x, this.y - 45 + bounce);
+          ctx.lineTo(this.x + 10, this.y - 30 + bounce);
+          ctx.lineTo(this.x + 15, this.y - 40 + bounce);
+          ctx.lineTo(this.x + 20, this.y - 25 + bounce);
+          ctx.closePath();
+          ctx.fill();
+        } else if (this.hat.type === 'santa') {
+          ctx.beginPath();
+          ctx.moveTo(this.x - 20, this.y - 25 + bounce);
+          ctx.lineTo(this.x, this.y - 50 + bounce);
+          ctx.lineTo(this.x + 20, this.y - 25 + bounce);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'white';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y - 50 + bounce, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(this.x - 20, this.y - 35 + bounce, 40, 10);
+          ctx.fillRect(this.x - 15, this.y - 50 + bounce, 30, 15);
+        }
+      }
+
+      // Полоска HP
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(this.x - 30, this.y - 55, 60, 6);
+      ctx.fillStyle = this.health > 50 ? '#4CAF50' : this.health > 25 ? '#FF9800' : '#F44336';
+      ctx.fillRect(this.x - 30, this.y - 55, 60 * (this.health / 100), 6);
+    } else {
+      // Мёртвый
+      ctx.fillStyle = '#808080';
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'black';
+      ctx.lineWidth = 3;
+      // Крестики вместо глаз
+      ctx.beginPath();
+      ctx.moveTo(this.x - 15, this.y - 10); ctx.lineTo(this.x - 5, this.y);
+      ctx.moveTo(this.x - 5, this.y - 10); ctx.lineTo(this.x - 15, this.y);
+      ctx.moveTo(this.x + 5, this.y - 10); ctx.lineTo(this.x + 15, this.y);
+      ctx.moveTo(this.x + 15, this.y - 10); ctx.lineTo(this.x + 5, this.y);
+      ctx.stroke();
+      // Язык
+      ctx.fillStyle = '#ff6b9d';
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y + 15, 5, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(() => this.animate());
+  }
+};
+
+// ============ ДЕЙСТВИЯ С ПИТОМ ============
+const petActions = {
+  feed: () => pet.feed(),
+  pet: () => pet.pet()
+};
+
+// ============ ОРУЖИЕ ============
+function selectWeapon(btn, weapon) {
+  currentWeapon = weapon;
+  document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  showEvent(`🔫 Выбрано: ${weapon}`);
+  initAudio();
+}
+
+// ============ САПЁР ============
+function newGame(r, c, b) {
+  rows = r; cols = c; bubbleCount = b;
+  grid = []; revealed = 0; flagged = 0; gameOver = false; firstClick = true;
+  score = 0; combo = 1; time = 0;
+  if (timerInterval) clearInterval(timerInterval);
+  document.getElementById('timer').textContent = '0';
+  document.getElementById('bubbles').textContent = bubbleCount;
+  document.getElementById('flags').textContent = '0';
+  document.getElementById('score').textContent = '0';
+  closeMessage();
+  renderBoard();
+
+  // Случайное событие
+  if (Math.random() < 0.25) {
+    setTimeout(() => { if (!gameOver) triggerRandomEvent(); }, 8000 + Math.random() * 7000);
+  }
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  board.style.gridTemplateColumns = `repeat(${cols}, clamp(28px, 5vw, 40px))`;
+  for (let r = 0; r < rows; r++) {
+    grid[r] = [];
+    for (let c = 0; c < cols; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+
+      let touchTimer = null;
+      let touchMoved = false;
+
+      cell.addEventListener('click', (e) => {
+        if (touchMoved) { touchMoved = false; return; }
+        onLeftClick.call(cell, e);
+      });
+      cell.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        onRightClick.call(cell, e);
+      });
+      cell.addEventListener('touchstart', (e) => {
+        touchMoved = false;
+        touchTimer = setTimeout(() => {
+          touchMoved = true;
+          onRightClick.call(cell, e);
+        }, 500);
+      }, { passive: true });
+      cell.addEventListener('touchmove', () => {
+        touchMoved = true;
+        if (touchTimer) clearTimeout(touchTimer);
+      });
+      cell.addEventListener('touchend', () => {
+        if (touchTimer) clearTimeout(touchTimer);
+      });
+
+      board.appendChild(cell);
+      grid[r][c] = { mine: false, boss: false, revealed: false, flagged: false, el: cell, num: 0 };
+    }
+  }
+}
+
+function placeBubbles(safeR, safeC) {
+  let placed = 0;
+  let attempts = 0;
+  while (placed < bubbleCount && attempts < 1000) {
+    const r = Math.floor(Math.random() * rows);
+    const c = Math.floor(Math.random() * cols);
+    attempts++;
+    if (grid[r][c].mine) continue;
+    if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+    grid[r][c].mine = true;
+    placed++;
+  }
+  // Считаем цифры
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c].mine) continue;
+      let count = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc].mine) count++;
+        }
+      }
+      grid[r][c].num = count;
+    }
+  }
+}
+
+function onLeftClick(e) {
+  if (gameOver) return;
+  initAudio();
+  const r = +this.dataset.r, c = +this.dataset.c;
+  const cell = grid[r][c];
+  if (cell.revealed || cell.flagged) return;
+  if (firstClick) {
+    firstClick = false;
+    placeBubbles(r, c);
+    timerInterval = setInterval(() => {
+      time++;
+      document.getElementById('timer').textContent = time;
+      if (time % 30 === 0) {
+        electricity = Math.max(0, electricity - 5);
+        water = Math.max(0, water - 3);
+        updateStats();
+        if (electricity <= 0 && !isDarkness) {
+          isDarkness = true;
+          document.body.classList.add('darkness');
+          showEvent('💡 Свет отключён за неуплату!');
+        }
+      }
+      // Случайная капча
+      if (time > 0 && time % 45 === 0 && !captchaActive && Math.random() < 0.5) {
+        showCaptcha();
+      }
+    }, 1000);
+  }
+  if (cell.mine) {
+    popBubble(cell, true);
+    gameOver = true;
+    clearInterval(timerInterval);
+    playLose();
+    document.getElementById('board').classList.add('shake');
+    setTimeout(() => document.getElementById('board').classList.remove('shake'), 500);
+    setTimeout(() => revealAllBubbles(0), 400);
+    coins += 5;
+    updateStats();
+    setTimeout(() => {
+      showMessage('💥 БАБАХ! 💥', 'Пупырка отомстила!', `Очки: ${score} · Время: ${time}с · +5💰`);
+      if (Math.random() < 0.3 && !revivalMode) {
+        setTimeout(() => startTetris(), 2000);
+      }
+    }, 1500);
+    return;
+  }
+  const now = Date.now();
+  if (now - lastClickTime < 1500) {
+    combo = Math.min(combo + 1, 10);
+  } else {
+    combo = 1;
+  }
+  lastClickTime = now;
+  if (combo >= 3) showComboPopup('x' + combo + ' 🔥');
+  reveal(r, c);
+  playReveal();
+  score += 10 * combo;
+  document.getElementById('score').textContent = score;
+  checkWin();
+}
+
+function onRightClick(e) {
+  if (e.preventDefault) e.preventDefault();
+  if (gameOver) return;
+  initAudio();
+  const r = +this.dataset.r, c = +this.dataset.c;
+  const cell = grid[r][c];
+  if (cell.revealed) return;
+  cell.flagged = !cell.flagged;
+  cell.el.classList.toggle('flagged', cell.flagged);
+  flagged += cell.flagged ? 1 : -1;
+  document.getElementById('flags').textContent = flagged;
+  playFlag();
+}
+
+function reveal(r, c) {
+  const cell = grid[r][c];
+  if (cell.revealed || cell.flagged || cell.mine) return;
+  cell.revealed = true;
+  revealed++;
+  cell.el.classList.add('revealed');
+  if (cell.num > 0) {
+    cell.el.textContent = cell.num;
+    cell.el.classList.add('n' + cell.num);
+  } else {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+          setTimeout(() => reveal(nr, nc), 20);
+        }
+      }
+    }
+  }
+}
+
+function popBubble(cell, isLose) {
+  cell.el.classList.add('pop');
+  createParticles(cell.el);
+  playPop(isLose ? 0.5 : 1);
+}
+
+function revealAllBubbles(idx) {
+  const bubbles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c].mine && !grid[r][c].revealed) bubbles.push(grid[r][c]);
+    }
+  }
+  if (idx >= bubbles.length) return;
+  popBubble(bubbles[idx], false);
+  setTimeout(() => revealAllBubbles(idx + 1), 120);
+}
+
+function createParticles(el) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 5 + Math.random() * 10;
+    p.style.width = p.style.height = size + 'px';
+    p.style.background = `radial-gradient(circle, rgba(255,255,255,0.9), rgba(150,200,255,0.6))`;
+    p.style.left = cx + 'px';
+    p.style.top = cy + 'px';
+    document.body.appendChild(p);
+    const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.5;
+    const dist = 40 + Math.random() * 60;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    p.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0)`, opacity: 0 }
+    ], { duration: 600, easing: 'ease-out' });
+    setTimeout(() => p.remove(), 600);
+  }
+}
+
+function checkWin() {
+  if (revealed === rows * cols - bubbleCount) {
+    gameOver = true;
+    clearInterval(timerInterval);
+    playWin();
+    const reward = 20 + Math.floor(score / 100);
+    coins += reward;
+    updateStats();
+    if (theme === 'newyear') { fireworks(); showConfetti(); }
+    if (revivalMode) {
+      // Обработается в revival
+      if (window.onRevivalWin) window.onRevivalWin();
+      return;
+    }
+    setTimeout(() => {
+      showMessage('🎉 ПОБЕДА! 🎉', 'Все пупырки уцелели!', `Очки: ${score} · Время: ${time}с · +${reward}💰`);
+      if (Math.random() < 0.3) setTimeout(() => startTetris(), 2000);
+    }, 500);
+  }
+}
+
+function fireworks() {
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const fakeEl = {
+        getBoundingClientRect: () => ({
+          left: Math.random() * window.innerWidth,
+          top: Math.random() * window.innerHeight,
+          width: 0, height: 0
+        })
+      };
+      createParticles(fakeEl);
+      playPop(0.8 + Math.random() * 0.8, 0.15);
+    }, i * 100);
+  }
+}
+
+function showConfetti() {
+  for (let i = 0; i < 50; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.width = '10px';
+      p.style.height = '10px';
+      p.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+      p.style.left = Math.random() * window.innerWidth + 'px';
+      p.style.top = '0px';
+      document.body.appendChild(p);
+      p.animate([
+        { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+        { transform: `translateY(${window.innerHeight}px) rotate(720deg)`, opacity: 0 }
+      ], { duration: 3000, easing: 'ease-out' });
+      setTimeout(() => p.remove(), 3000);
+    }, i * 50);
+  }
+}
+
+// ============ UI ============
+function showMessage(title, text, scoreText) {
+  document.getElementById('msgTitle').textContent = title;
+  document.getElementById('msgText').textContent = text;
+  document.getElementById('msgScore').textContent = scoreText;
+  document.getElementById('message').classList.add('show');
+}
+function closeMessage() {
+  document.getElementById('message').classList.remove('show');
+}
+function updateStats() {
+  document.getElementById('coins').textContent = coins;
+  document.getElementById('electricity').textContent = electricity;
+  document.getElementById('water').textContent = water;
+  document.getElementById('score').textContent = score;
+}
+function showEvent(text) {
+  const banner = document.getElementById('eventBanner');
+  banner.textContent = text;
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+  clearTimeout(banner._hideTimer);
+  banner._hideTimer = setTimeout(() => banner.classList.remove('show'), 3000);
+}
+function showComboPopup(text) {
+  const el = document.getElementById('comboPopup');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+function closeMinigame() {
+  document.getElementById('minigameOverlay').classList.remove('show');
+  tetrisActive = false;
+  captchaActive = false;
+}
+
+// ============ ФОНАРИК ============
+function updateFlashlight(x, y) {
+  const f = document.getElementById('flashlight');
+  f.style.left = x + 'px';
+  f.style.top = y + 'px';
+}
+document.addEventListener('mousemove', (e) => updateFlashlight(e.clientX, e.clientY));
+document.addEventListener('touchmove', (e) => {
+  if (e.touches[0]) updateFlashlight(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+// ============ ЖКХ ============
+function payUtilities() {
+  initAudio();
+  if (coins < 50) { showEvent('💸 Нужно 50💰!'); return; }
+  coins -= 50;
+  electricity = Math.min(100, electricity + 50);
+  water = Math.min(100, water + 50);
+  updateStats();
+  if (isDarkness && electricity > 0) {
+    isDarkness = false;
+    document.body.classList.remove('darkness');
+    showEvent('💡 Свет включён!');
+  } else {
+    showEvent('💳 ЖКХ оплачено!');
+  }
+  playPop(1.2);
+}
+
+// ============ МАГАЗИН ============
+function openShop() {
+  initAudio();
+  const content = document.getElementById('minigameContent');
+  content.innerHTML = `
+    <h2>🛍️ Магазин питомца</h2>
+    <p>Монеты: ${coins}💰</p>
+    <h3 style="margin-top:15px">🎩 Шапки</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;justify-content:center">
+      <button onclick="buyHat('crown','gold',50)">👑 Корона (50💰)</button>
+      <button onclick="buyHat('wizard','purple',75)">🧙 Шляпа мага (75💰)</button>
+      <button onclick="buyHat('santa','red',100)">🎅 Шапка Санты (100💰)</button>
+      <button onclick="buyHat(null,null,0)">❌ Снять</button>
+    </div>
+    <h3>👕 Одежда</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;justify-content:center">
+      <button onclick="buyClothes('shirt','blue',40)">👕 Рубашка (40💰)</button>
+      <button onclick="buyClothes('armor','gray',80)">🛡️ Броня (80💰)</button>
+      <button onclick="buyClothes('tuxedo','black',120)">🤵 Смокинг (120💰)</button>
+      <button onclick="buyClothes(null,null,0)">❌ Снять</button>
+    </div>
+    <button onclick="closeMinigame()" style="margin-top:15px">Закрыть</button>
+  `;
+  document.getElementById('minigameOverlay').classList.add('show');
+}
+function buyHat(type, color, cost) {
+  if (coins < cost) { showEvent('💸 Не хватает!'); return; }
+  coins -= cost;
+  updateStats();
+  pet.hat = type ? { type, color } : null;
+  showEvent(type ? `🎩 Куплено: ${type}!` : '🎩 Шапка снята');
+  playPop(1.5);
+  openShop();
+}
+function buyClothes(type, color, cost) {
+  if (coins < cost) { showEvent('💸 Не хватает!'); return; }
+  coins -= cost;
+  updateStats();
+  pet.clothes = type ? { type, color } : null;
+  showEvent(type ? `👕 Куплено: ${type}!` : '👕 Одежда снята');
+  playPop(1.5);
+  openShop();
+}
+
+// ============ ГОТОВКА ============
+function openCooking() {
+  initAudio();
+  if (!pet.alive) { showEvent('💀 Питомец мёртв!'); return; }
+  window.cookingIngredients = [];
+  const content = document.getElementById('minigameContent');
+  content.innerHTML = `
+    <h2>🍳 Готовка для питомца</h2>
+    <p>Выбери 3 ингредиента:</p>
+    <div id="ingredients" style="margin:15px 0">
+      <div class="ingredient" data-ing="🍅" onclick="addIngredient(this)">🍅 Томат</div>
+      <div class="ingredient" data-ing="🧀" onclick="addIngredient(this)">🧀 Сыр</div>
+      <div class="ingredient" data-ing="🥩" onclick="addIngredient(this)">🥩 Мясо</div>
+      <div class="ingredient" data-ing="🍞" onclick="addIngredient(this)">🍞 Хлеб</div>
+      <div class="ingredient" data-ing="🥚" onclick="addIngredient(this)">🥚 Яйцо</div>
+      <div class="ingredient" data-ing="🌶️" onclick="addIngredient(this)">🌶️ Перец</div>
+      <div class="ingredient" data-ing="🍄" onclick="addIngredient(this)">🍄 Грибы</div>
+      <div class="ingredient" data-ing="🐟" onclick="addIngredient(this)">🐟 Рыба</div>
+    </div>
+    <p>Выбрано: <span id="selectedIngredients">-</span></p>
+    <button onclick="cookDish()">🍽️ Приготовить!</button>
+    <button onclick="closeMinigame()" style="margin-top:10px">Отмена</button>
+  `;
+  document.getElementById('minigameOverlay').classList.add('show');
+}
+function addIngredient(el) {
+  if (window.cookingIngredients.length >= 3) { showEvent('🚫 Максимум 3!'); return; }
+  const ing = el.dataset.ing;
+  if (window.cookingIngredients.includes(ing)) { showEvent('Уже выбрано!'); return; }
+  window.cookingIngredients.push(ing);
+  el.classList.add('selected');
+  document.getElementById('selectedIngredients').textContent = window.cookingIngredients.join(' ');
+  playPop(1.3);
+}
+function cookDish() {
+  if (window.cookingIngredients.length !== 3) { showEvent('⚠️ Нужно 3 ингредиента!'); return; }
+  const dishes = {
+    '🍅🧀🥩': { name: '🍕 Пицца', bonus: 40 },
+    '🥚🍞🧀': { name: '🥪 Сэндвич', bonus: 25 },
+    '🍅🌶️🥩': { name: '🌮 Тако', bonus: 35 },
+    '🐟🍄🥚': { name: '🍣 Суши', bonus: 45 },
+    '🍞🥩🍄': { name: '🥘 Рагу', bonus: 30 }
+  };
+  const key = [...window.cookingIngredients].sort().join('');
+  const dish = dishes[key] || { name: '🍲 Каша', bonus: 15 };
+  pet.hunger = Math.min(100, pet.hunger + dish.bonus);
+  pet.happiness = Math.min(100, pet.happiness + 20);
+  showEvent(`🍽️ ${dish.name}! +${dish.bonus} сытости`);
+  playPop(1.8);
+  closeMinigame();
+}
+
+// ============ КАПЧА ============
+function showCaptcha() {
+  if (gameOver || captchaActive) return;
+  captchaActive = true;
+  const a = Math.floor(Math.random() * 10);
+  const b = Math.floor(Math.random() * 10);
+  const answer = a + b;
+  const content = document.getElementById('minigameContent');
+  content.innerHTML = `
+    <h2>🤖 КАПЧА!</h2>
+    <p>Докажи что ты не робот!</p>
+    <p style="font-size:2em;margin:20px 0">${a} + ${b} = ?</p>
+    <input type="number" class="captcha-input" id="captchaInput" placeholder="?">
+    <br>
+    <button onclick="checkCaptcha(${answer})" style="margin-top:15px">Проверить</button>
+  `;
+  document.getElementById('minigameOverlay').classList.add('show');
+  setTimeout(() => {
+    const inp = document.getElementById('captchaInput');
+    if (inp) inp.focus();
+  }, 100);
+}
+function checkCaptcha(answer) {
+  const input = parseInt(document.getElementById('captchaInput').value);
+  if (input === answer) {
+    showEvent('✅ Капча пройдена! +10💰');
+    coins += 10;
+    updateStats();
+  } else {
+    showEvent('❌ Неверно! -50 очков');
+    score = Math.max(0, score - 50);
+    document.getElementById('score').textContent = score;
+  }
+  captchaActive = false;
+  closeMinigame();
+}
+
+// ============ ТЕТРИС ============
+function startTetris() {
+  if (tetrisActive) return;
+  tetrisActive = true;
+  const content = document.getElementById('minigameContent');
+  content.innerHTML = `
+    <h2>🎮 ТЕТРИС!</h2>
+    <p>Стрелки ← → ↓ · ↑ — поворот</p>
+    <div class="tetris-board" id="tetrisBoard"></div>
+    <p>Очки: <span id="tetrisScore">0</span></p>
+    <button onclick="closeMinigame()" style="margin-top:10px">Закрыть</button>
+  `;
+  document.getElementById('minigameOverlay').classList.add('show');
+
+  const board = document.getElementById('tetrisBoard');
+  const tGrid = Array(20).fill().map(() => Array(10).fill(0));
+  let tetrisScore = 0;
+  let tetrisGameOver = false;
+
+  const pieces = [
+    [[1,1,1,1]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1]],
+    [[1,0,0],[1,1,1]],
+    [[0,0,1],[1,1,1]],
+    [[1,1,0],[0,1,1]],
+    [[0,1,1],[1,1,0]]
+  ];
+  const colors = ['#00f0f0','#f0f000','#a000f0','#0000f0','#f0a000','#00f000','#f00000'];
+
+  let current = null;
+  function spawnPiece() {
+    const idx = Math.floor(Math.random() * pieces.length);
+    current = {
+      shape: pieces[idx].map(r => [...r]),
+      color: colors[idx],
+      x: 3, y: 0
+    };
+    if (collides(current.shape, current.x, current.y)) {
+      tetrisGameOver = true;
+      showEvent(`🎮 Тетрис окончен! Очки: ${tetrisScore}`);
+      coins += Math.floor(tetrisScore / 2);
+      updateStats();
+    }
+  }
+  function collides(shape, px, py) {
+    for (let r = 0; r < shape.length; r++) {
+      for (let c = 0; c < shape[r].length; c++) {
+        if (!shape[r][c]) continue;
+        const nx = px + c, ny = py + r;
+        if (nx < 0 || nx >= 10 || ny >= 20) return true;
+        if (ny >= 0 && tGrid[ny][nx]) return true;
+      }
+    }
+    return false;
+  }
+  function merge() {
+    for (let r = 0; r < current.shape.length; r++) {
+      for (let c = 0; c < current.shape[r].length; c++) {
+        if (current.shape[r][c]) {
+          const ny = current.y + r, nx = current.x + c;
+          if (ny >= 0 && ny < 20 && nx >= 0 && nx < 10) tGrid[ny][nx] = current.color;
+        }
+      }
+    }
+    // Очистка линий
+    let lines = 0;
+    for (let r = 19; r >= 0; r--) {
+      if (tGrid[r].every(v => v)) {
+        tGrid.splice(r, 1);
+        tGrid.unshift(Array(10).fill(0));
+        lines++;
+        r++;
+      }
+    }
+    if (lines > 0) {
+      tetrisScore += [0, 100, 300, 500, 800][lines];
+      playPop(1.5);
+    }
+  }
+  function rotate(shape) {
+    const h = shape.length, w = shape[0].length;
+    const newShape = Array(w).fill().map(() => Array(h).fill(0));
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) newShape[c][h-1-r] = shape[r][c];
+    return newShape;
+  }
+  function render() {
+    board.innerHTML = '';
+    const display = tGrid.map(r => r.map(v => ({ filled: !!v, color: v, active: false })));
+    if (current) {
+      for (let r = 0; r < current.shape.length; r++) {
+        for (let c = 0; c < current.shape[r].length; c++) {
+          if (current.shape[r][c]) {
+            const ny = current.y + r, nx = current.x + c;
+            if (ny >= 0 && ny < 20 && nx >= 0 && nx < 10) {
+              display[ny][nx] = { filled: true, color: current.color, active: true };
+            }
+          }
+        }
+      }
+    }
+    for (let r = 0; r < 20; r++) {
+      for (let c = 0; c < 10; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'tetris-cell';
+        if (display[r][c].filled) {
+          cell.classList.add(display[r][c].active ? 'active' : 'filled');
+          if (display[r][c].color) cell.style.background = display[r][c].color;
+        }
+        board.appendChild(cell);
+      }
+    }
+    document.getElementById('tetrisScore').textContent = tetrisScore;
+  }
+  function tick() {
+    if (tetrisGameOver || !tetrisActive) return;
+    if (!collides(current.shape, current.x, current.y + 1)) {
+      current.y++;
+    } else {
+      merge();
+      spawnPiece();
+    }
+    render();
+  }
+
+  spawnPiece();
+  render();
+
+  const tetrisInterval = setInterval(tick, 600);
+  const cleanup = () => {
+    clearInterval(tetrisInterval);
+    document.removeEventListener('keydown', tetrisKeys);
+  };
+  const overlay = document.getElementById('minigameOverlay');
+  const observer = new MutationObserver(() => {
+    if (!overlay.classList.contains('show')) { cleanup(); observer.disconnect(); }
+  });
+  observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+
+  function tetrisKeys(e) {
+    if (!tetrisActive || tetrisGameOver) return;
+    if (['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)) e.preventDefault();
+    if (e.key === 'ArrowLeft' && !collides(current.shape, current.x - 1, current.y)) current.x--;
+    else if (e.key === 'ArrowRight' && !collides(current.shape, current.x + 1, current.y)) current.x++;
+    else if (e.key === 'ArrowDown') {
+      if (!collides(current.shape, current.x, current.y + 1)) { current.y++; tetrisScore += 1; }
+    }
+    else if (e.key === 'ArrowUp') {
+      const rotated = rotate(current.shape);
+      if (!collides(rotated, current.x, current.y)) current.shape = rotated;
+    }
+    render();
+  }
+  document.addEventListener('keydown', tetrisKeys);
+}
+
+// ============ СЛУЧАЙНЫЕ СОБЫТИЯ ============
+function triggerRandomEvent() {
+  const events = [
+    { name: '🌨️ Норильская пурга!', action: startBlizzard },
+    { name: '🌈 Радужное настроение!', action: startRainbow },
+    { name: '💰 Денежный дождь!', action: startMoneyRain },
+    { name: '🎪 Цирк приехал!', action: startCircus },
+    { name: '👻 Хэллоуин!', action: startHalloween },
+    { name: '🐛 Питомца снесло пургой!', action: startBlizzard }
+  ];
+  const event = events[Math.floor(Math.random() * events.length)];
+  showEvent(event.name);
+  event.action();
+}
+function startBlizzard() {
+  const blizzard = document.getElementById('blizzard');
+  blizzard.classList.add('active');
+  blizzard.innerHTML = '';
+  for (let i = 0; i < 60; i++) {
+    const snow = document.createElement('div');
+    snow.className = 'snowflake';
+    snow.textContent = '❄';
+    snow.style.left = Math.random() * 100 + '%';
+    snow.style.animationDuration = (2 + Math.random() * 3) + 's';
+    snow.style.animationDelay = Math.random() * 2 + 's';
+    blizzard.appendChild(snow);
+  }
+  pet.vx = (Math.random() - 0.5) * 40;
+  pet.vy = -15;
+  setTimeout(() => {
+    blizzard.classList.remove('active');
+    showEvent('☀️ Пурга закончилась!');
+  }, 10000);
+}
+function startRainbow() {
+  document.body.style.background = 'linear-gradient(135deg, red, orange, yellow, green, blue, indigo, violet)';
+  setTimeout(() => { document.body.style.background = ''; }, 5000);
+}
+function startMoneyRain() {
+  for (let i = 0; i < 20; i++) {
+    setTimeout(() => {
+      const coin = document.createElement('div');
+      coin.textContent = '💰';
+      coin.style.position = 'fixed';
+      coin.style.left = Math.random() * 100 + '%';
+      coin.style.top = '0';
+      coin.style.fontSize = '2em';
+      coin.style.zIndex = '9999';
+      coin.style.pointerEvents = 'none';
+      document.body.appendChild(coin);
+      coin.animate([
+        { transform: 'translateY(0)', opacity: 1 },
+        { transform: `translateY(${window.innerHeight}px)`, opacity: 0 }
+      ], { duration: 2000 });
+      setTimeout(() => coin.remove(), 2000);
+    }, i * 100);
+  }
+  coins += 30;
+  updateStats();
+  showEvent('💰 +30 монет!');
+}
+function startCircus() {
+  showEvent('🎪 Цирк! Питомец танцует!');
+  pet.happiness = Math.min(100, pet.happiness + 30);
+  playPop(2);
+}
+function startHalloween() {
+  document.body.style.background = 'linear-gradient(135deg, #1a0033, #330066, #660099)';
+  setTimeout(() => { document.body.style.background = ''; }, 5000);
+}
+
+// ============ КВЕСТ ВОСКРЕШЕНИЯ ============
+function startRevivalQuest() {
+  revivalMode = true;
+  let level = 1;
+  function playLevel() {
+    if (level > 5) {
+      revivalMode = false;
+      pet.alive = true;
+      pet.health = 100;
+      pet.hunger = 100;
+      pet.happiness = 100;
+      pet.ragdoll = false;
+      pet.vx = 0; pet.vy = 0;
+      pet.blood = [];
+      showEvent('🎉 Питомец воскрешён!');
+      return;
+    }
+    showMessage(`⚔️ Уровень ${level}/5`, 'Пройди лёгкий уровень чтобы воскресить питомца!', '');
+    setTimeout(() => {
+      closeMessage();
+      window.onRevivalWin = () => {
+        level++;
+        setTimeout(() => playLevel(), 1000);
+      };
+      newGame(9, 9, 10);
+    }, 2000);
+  }
+  playLevel();
+}
+
+// ============ ТЕМА ============
+function toggleTheme() {
+  initAudio();
+  if (theme === 'default') {
+    theme = 'newyear';
+    document.body.classList.add('newyear');
+    createGarland();
+    showEvent('🎄 Новогодняя тема!');
+  } else {
+    theme = 'default';
+    document.body.classList.remove('newyear');
+    document.getElementById('garland').innerHTML = '';
+    showEvent('🌸 Обычная тема!');
+  }
+  playPop(1.5);
+}
+function createGarland() {
+  const garland = document.getElementById('garland');
+  garland.innerHTML = '';
+  const colors = ['red', 'green', 'blue', 'yellow', 'purple', 'orange'];
+  for (let i = 0; i < 30; i++) {
+    const light = document.createElement('div');
+    light.className = 'garland-light';
+    light.style.left = (i * 3.5) + '%';
+    light.style.top = '10px';
+    light.style.background = colors[i % colors.length];
+    light.style.color = colors[i % colors.length];
+    light.style.animationDelay = (i * 0.1) + 's';
+    garland.appendChild(light);
+  }
+}
+
+// ============ KONAMI CODE ============
+const konami = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA'];
+let konamiIdx = 0;
+document.addEventListener('keydown', e => {
+  // Если тетрис активен — не мешаем
+  if (tetrisActive && ['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)) return;
+
+  if (e.code === konami[konamiIdx]) {
+    konamiIdx++;
+    if (konamiIdx === konami.length) {
+      konamiIdx = 0;
+      if (!gameOver && !firstClick) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (grid[r][c].mine) {
+              setTimeout(() => {
+                if (grid[r][c].el) {
+                  popBubble(grid[r][c], false);
+                  grid[r][c].revealed = true;
+                }
+              }, Math.random() * 1000);
+            }
+          }
+        }
+        showEvent('🎊 ЧИТ! +500💰');
+        coins += 500;
+        updateStats();
+        playWin();
+      }
+    }
+  } else {
+    konamiIdx = 0;
+  }
+});
+
+// ============ КОНФЕТТИ ПО КЛИКУ (НГ) ============
+document.addEventListener('click', (e) => {
+  if (theme !== 'newyear' || gameOver) return;
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.width = '8px';
+    p.style.height = '8px';
+    p.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+    p.style.left = e.clientX + 'px';
+    p.style.top = e.clientY + 'px';
+    document.body.appendChild(p);
+    const angle = (Math.PI * 2 * i) / 8;
+    const dist = 40 + Math.random() * 40;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    p.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0)`, opacity: 0 }
+    ], { duration: 800, easing: 'ease-out' });
+    setTimeout(() => p.remove(), 800);
+  }
+});
+
+// ============ СТАРТ ============
+pet.init();
+newGame(9, 9, 10);
+setTimeout(() => showEvent('🫧 Добро пожаловать в ULTIMATE!'), 500);
+</script>
+</body>
+</html>
